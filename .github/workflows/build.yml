@@ -11,141 +11,76 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Compile and verify APK
-      run: "set -euo pipefail\nmkdir -p src/au/mygym/nativeapp classes dex\ncat > src/au/mygym/nativeapp/MainActivity.java\
-        \ <<'JAVA'\npackage au.mygym.nativeapp;\nimport android.app.*;import android.os.*;import android.graphics.Color;import\
-        \ android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.content.*;import android.text.*;import\
-        \ android.view.*;import android.widget.*;import org.json.*;\npublic class MainActivity extends Activity {\n int bg=0xff0b1220,panel=0xff142238,ink=0xfff4f7fb,mint=0xff8bd3a7;\
-        \ LinearLayout root,body; JSONObject state; JSONArray exercises,history; TextView progress; int screen=0; TextView\
-        \ nutritionTotal; String exportKind=\"\";\n interface Change{void set(String s);} interface Action{void run();}\n\
-        \ void put(JSONObject o,String k,Object v){try{o.put(k,v);}catch(Exception e){throw new RuntimeException(e);}}\n JSONObject\
-        \ obj(JSONArray a,int i){return a.optJSONObject(i);} int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}\n\
-        \ JSONObject exercise(String name){JSONObject e=new JSONObject();put(e,\"name\",name);put(e,\"done\",false);JSONArray\
-        \ sets=new JSONArray();for(int i=0;i<3;i++)sets.put(set());put(e,\"sets\",sets);return e;}\n JSONObject set(){JSONObject\
-        \ s=new JSONObject();put(s,\"reps\",\"12\");put(s,\"weight\",\"\");return s;}\n public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);try{state=new\
-        \ JSONObject(getPreferences(0).getString(\"state\",\"{}\"));}catch(Exception e){state=new JSONObject();}exercises=state.optJSONArray(\"\
-        exercises\");history=state.optJSONArray(\"history\");if(exercises==null){exercises=new JSONArray();exercises.put(exercise(\"\
-        Lat pulldown\"));exercises.put(exercise(\"Seated cable row\"));exercises.put(exercise(\"Chest press\"));put(state,\"\
-        exercises\",exercises);}if(history==null){history=new JSONArray();put(state,\"history\",history);}applyTheme();render();}\n\
-        \ void save(){getPreferences(0).edit().putString(\"state\",state.toString()).apply();}\n LinearLayout column(){LinearLayout\
-        \ l=new LinearLayout(this);l.setOrientation(1);return l;} LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return\
-        \ l;}\n GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(12));return\
-        \ d;}\n TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextColor(ink);t.setTextSize(size);t.setPadding(dp(4),dp(6),dp(4),dp(6));return\
-        \ t;}\n void weight(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));}\n Button button(String\
-        \ s,Action a){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(bg);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(mint));b.setOnClickListener(v->a.run());return\
-        \ b;}\n EditText field(String value,String hint,int type,Change c){EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setTextColor(ink);e.setHintTextColor(0xffa9b8ca);e.setTextSize(16);e.setPadding(dp(10),dp(10),dp(10),dp(10));e.setBackground(shape(bg));e.setHint(hint);e.setText(value);e.addTextChangedListener(new\
-        \ TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence\
-        \ s,int st,int before,int count){c.set(s.toString());save();}public void afterTextChanged(Editable e){}});return e;}\n\
-        \ LinearLayout card(){LinearLayout c=column();c.setBackground(shape(panel));c.setPadding(dp(12),dp(12),dp(12),dp(12));LinearLayout.LayoutParams\
-        \ p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(8),0,dp(8));body.addView(c,p);return c;}\n void update(){int\
-        \ n=0;for(int i=0;i<exercises.length();i++)if(obj(exercises,i).optBoolean(\"done\"))n++;if(progress!=null)progress.setText(\"\
-        Exercises completed: \"+n+\" / \"+exercises.length());}\n void render(){root=column();root.setBackgroundColor(bg);root.setPadding(dp(14),dp(12),dp(14),dp(8));root.setFocusableInTouchMode(true);setContentView(root);TextView\
-        \ title=text(\"MY GYM\",26);title.setTypeface(null,Typeface.BOLD);root.addView(title);ScrollView scroll=new ScrollView(this);root.addView(scroll,new\
-        \ LinearLayout.LayoutParams(-1,0,1));body=column();scroll.addView(body);LinearLayout tabs=row();weight(tabs,button(\"\
-        Workout\",()->{screen=0;render();}));weight(tabs,button(\"History\",()->{screen=1;render();}));weight(tabs,button(\"\
-        Extras\",()->{screen=2;render();}));root.addView(tabs);if(screen==2){extras();return;}if(screen==3){nutrition(selectedDate.isEmpty()?today():selectedDate);return;}if(screen==4){nutritionHistory();return;}if(screen==1){body.addView(text(history.length()+\"\
-        \ workouts logged\",20));for(int i=history.length()-1;i>=0;i--){JSONObject h=obj(history,i);LinearLayout c=card();c.addView(text(h.optString(\"\
-        name\"),20));c.addView(text(h.optString(\"date\"),14));JSONArray a=h.optJSONArray(\"exercises\");if(a!=null)for(int\
-        \ j=0;j<a.length();j++){JSONObject e=obj(a,j);c.addView(text(e.optString(\"name\"),16));JSONArray ss=e.optJSONArray(\"\
-        sets\");for(int k=0;k<ss.length();k++){JSONObject s=obj(ss,k);c.addView(text(\"Set \"+(k+1)+\": \"+s.optString(\"\
-        reps\")+\" reps \xD7 \"+s.optString(\"weight\")+\" kg\",14));}}}return;}LinearLayout top=card();top.addView(text(\"\
-        WORKOUT NAME\",12));top.addView(field(state.optString(\"name\",\"My Workout\"),\"Workout name\",1,s->put(state,\"\
-        name\",s)));progress=text(\"\",15);top.addView(progress);update();for(int i=0;i<exercises.length();i++){final int\
-        \ ix=i;JSONObject e=obj(exercises,i);JSONArray ss=e.optJSONArray(\"sets\");LinearLayout c=card();LinearLayout r=row();weight(r,field(e.optString(\"\
-        name\"),\"Exercise\",1,s->put(e,\"name\",s)));CheckBox done=new CheckBox(this);done.setText(\"Done\");done.setTextColor(ink);done.setChecked(e.optBoolean(\"\
-        done\"));done.setOnCheckedChangeListener((v,b)->{put(e,\"done\",b);save();update();});r.addView(done);c.addView(r);LinearLayout\
-        \ labels=row();labels.addView(text(\"SET\",12),new LinearLayout.LayoutParams(dp(38),-2));weight(labels,text(\"REPS\"\
-        ,12));weight(labels,text(\"WEIGHT (KG)\",12));labels.addView(text(\"\",12),new LinearLayout.LayoutParams(dp(48),-2));c.addView(labels);for(int\
-        \ j=0;j<ss.length();j++){final int jx=j;JSONObject s=obj(ss,j);LinearLayout line=row();line.addView(text(\"\"+(j+1),15),new\
-        \ LinearLayout.LayoutParams(dp(38),-2));weight(line,field(s.optString(\"reps\"),\"Reps\",2,v->put(s,\"reps\",v)));weight(line,field(s.optString(\"\
-        weight\"),\"kg\",8194,v->put(s,\"weight\",v)));line.addView(button(\"\xD7\",()->{ss.remove(jx);save();render();}),new\
-        \ LinearLayout.LayoutParams(dp(48),-2));c.addView(line);}LinearLayout actions=row();weight(actions,button(\"+ Add\
-        \ set\",()->{ss.put(set());save();render();}));weight(actions,button(\"Delete\",()->new AlertDialog.Builder(this).setMessage(\"\
-        Delete exercise?\").setNegativeButton(\"Cancel\",null).setPositiveButton(\"Delete\",(d,w)->{exercises.remove(ix);save();render();}).show()));c.addView(actions);}LinearLayout\
-        \ add=card();EditText name=field(\"\",\"New exercise\",1,s->{});add.addView(name);add.addView(button(\"Add exercise\"\
-        ,()->{String n=name.getText().toString().trim();if(!n.isEmpty()){exercises.put(exercise(n));save();render();}}));body.addView(button(\"\
-        Finish workout\",()->{try{JSONObject h=new JSONObject();put(h,\"name\",state.optString(\"name\",\"My Workout\"));put(h,\"\
-        date\",java.text.DateFormat.getDateTimeInstance().format(new java.util.Date()));put(h,\"exercises\",new JSONArray(exercises.toString()));history.put(h);for(int\
-        \ i=0;i<exercises.length();i++)put(obj(exercises,i),\"done\",false);save();render();Toast.makeText(this,\"Workout\
-        \ saved\",0).show();}catch(Exception e){Toast.makeText(this,\"Unable to save\",0).show();}}));body.addView(button(\"\
-        Reset checks\",()->{for(int i=0;i<exercises.length();i++)put(obj(exercises,i),\"done\",false);save();render();}));root.requestFocus();}\n\
-        \n void applyTheme(){int[][] colors={{0xff142822,0xff214238,0xff50d6a0},{0xff14243a,0xff203c58,0xff54b6ff},{0xff2a181e,0xff48252d,0xfff36572},{0xff241b36,0xff3c2c55,0xffb49aff},{0xff292219,0xff443521,0xffffb547}};int[]\
-        \ c=colors[Math.max(0,Math.min(4,state.optInt(\"theme\",0)))];bg=c[0];panel=c[1];mint=c[2];getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);}\n\
-        \ void extras(){body.addView(text(\"Extras\",24));body.addView(button(\"Macros & Calories\",()->{screen=3;render();}));body.addView(button(\"\
-        Export history\",()->new AlertDialog.Builder(this).setTitle(\"Export data\").setItems(new String[]{\"Workouts\",\"\
-        Nutrition\",\"Both\"},(d,i)->{exportKind=new String[]{\"workouts\",\"nutrition\",\"both\"}[i];new AlertDialog.Builder(this).setTitle(\"\
-        File format\").setItems(new String[]{\"Excel (.xlsx)\",\"CSV (.csv)\"},(x,j)->export(j==0)).show();}).show()));body.addView(button(\"\
-        App appearance\",()->new AlertDialog.Builder(this).setTitle(\"Colour scheme\").setSingleChoiceItems(new String[]{\"\
-        Emerald\",\"Ocean Blue\",\"Crimson\",\"Royal Purple\",\"Amber\"},state.optInt(\"theme\",0),(d,i)->{put(state,\"theme\"\
-        ,i);save();applyTheme();d.dismiss();render();}).show()));}\n String today(){return new java.text.SimpleDateFormat(\"\
-        yyyy-MM-dd\",java.util.Locale.US).format(new java.util.Date());}\n JSONObject days(){JSONObject d=state.optJSONObject(\"\
-        nutrition\");if(d==null){d=new JSONObject();put(state,\"nutrition\",d);}return d;}\n JSONObject day(String date){JSONObject\
-        \ d=days().optJSONObject(date);if(d==null){d=new JSONObject();put(d,\"goal\",state.optString(\"calorieGoal\",\"2000\"\
-        ));put(d,\"entries\",new JSONArray());put(days(),date,d);save();}return d;}\n String[] keys={\"calories\",\"carbs\"\
-        ,\"protein\",\"fats\"};String[] labels={\"Calories\",\"Carbs (g)\",\"Protein (g)\",\"Fats (g)\"};\n double num(String\
-        \ s){try{double n=Double.parseDouble(s);return Double.isNaN(n)||Double.isInfinite(n)?0:n;}catch(Exception e){return\
-        \ 0;}}\n String fmt(double n){return new java.text.DecimalFormat(\"0.##\").format(n);}\n void nutritionTotals(JSONObject\
-        \ d){double[] t=new double[4];JSONArray a=d.optJSONArray(\"entries\");for(int i=0;i<a.length();i++)for(int j=0;j<4;j++)t[j]+=num(obj(a,i).optString(keys[j]));double\
-        \ left=num(d.optString(\"goal\"))-t[0];nutritionTotal.setText(fmt(t[0])+\" kcal | \"+fmt(Math.abs(left))+(left<0?\"\
-        \ over goal\":\" remaining\")+\"\\nCarbs \"+fmt(t[1])+\" g | Protein \"+fmt(t[2])+\" g | Fats \"+fmt(t[3])+\" g\"\
-        );}\n void nutrition(String date){JSONObject d=day(date);JSONArray a=d.optJSONArray(\"entries\");body.addView(text(\"\
-        Macros & Calories \u2022 \"+date,20));body.addView(button(\"Nutrition history\",()->{screen=4;render();}));LinearLayout\
-        \ top=card();top.addView(text(\"Daily calorie goal\",14));top.addView(field(d.optString(\"goal\"),\"Goal\",8194,s->{put(d,\"\
-        goal\",s);if(date.equals(today()))put(state,\"calorieGoal\",s);nutritionTotals(d);}));nutritionTotal=text(\"\",17);top.addView(nutritionTotal);nutritionTotals(d);for(int\
-        \ i=0;i<a.length();i++){final int ix=i;JSONObject e=obj(a,i);LinearLayout c=card(),r=row();Button meal=button(\"Meal\"\
-        ,()->{}),snack=button(\"Snack\",()->{});Action refresh=()->{meal.setAlpha(e.optString(\"type\",\"Meal\").equals(\"\
-        Meal\")?1f:0.45f);snack.setAlpha(e.optString(\"type\").equals(\"Snack\")?1f:0.45f);};meal.setOnClickListener(v->{put(e,\"\
-        type\",\"Meal\");save();refresh.run();});snack.setOnClickListener(v->{put(e,\"type\",\"Snack\");save();refresh.run();});refresh.run();weight(r,meal);weight(r,snack);r.addView(button(\"\
-        \xD7\",()->new AlertDialog.Builder(this).setMessage(\"Delete entry?\").setNegativeButton(\"Cancel\",null).setPositiveButton(\"\
-        Delete\",(x,y)->{a.remove(ix);save();renderDate(date);}).show()));c.addView(r);for(int j=0;j<4;j++){final String k=keys[j];c.addView(text(labels[j],13));c.addView(field(e.optString(k),\"\
-        0\",8194,s->{put(e,k,s);nutritionTotals(d);}));}}body.addView(button(\"+ Add meal or snack\",()->{JSONObject e=new\
-        \ JSONObject();put(e,\"type\",\"Meal\");a.put(e);save();renderDate(date);}));}\n String selectedDate=\"\";void renderDate(String\
-        \ date){selectedDate=date;screen=3;render();}\n void nutritionHistory(){body.addView(text(\"Nutrition history\",24));body.addView(button(\"\
-        Today\",()->renderDate(today())));java.util.ArrayList<String> dates=new java.util.ArrayList<>();java.util.Iterator<String>\
-        \ it=days().keys();while(it.hasNext())dates.add(it.next());java.util.Collections.sort(dates,java.util.Collections.reverseOrder());for(String\
-        \ date:dates)body.addView(button(date,()->renderDate(date)));}\n java.util.ArrayList<String[]> workoutRows(){java.util.ArrayList<String[]>\
-        \ r=new java.util.ArrayList<>();r.add(new String[]{\"Date\",\"Workout\",\"Exercise\",\"Set\",\"Weight (kg)\",\"Reps\"\
-        });for(int i=0;i<history.length();i++){JSONObject h=obj(history,i);JSONArray a=h.optJSONArray(\"exercises\");if(a==null)continue;for(int\
-        \ j=0;j<a.length();j++){JSONObject e=obj(a,j);JSONArray ss=e.optJSONArray(\"sets\");if(ss==null)continue;for(int k=0;k<ss.length();k++){JSONObject\
-        \ s=obj(ss,k);r.add(new String[]{h.optString(\"date\"),h.optString(\"name\"),e.optString(\"name\"),\"\"+(k+1),s.optString(\"\
-        weight\"),s.optString(\"reps\")});}}}return r;}\n java.util.ArrayList<String[]> foodRows(){java.util.ArrayList<String[]>\
-        \ r=new java.util.ArrayList<>();r.add(new String[]{\"Date\",\"Type\",\"Calories\",\"Carbs (g)\",\"Protein (g)\",\"\
-        Fats (g)\",\"Daily goal\"});java.util.Iterator<String> it=days().keys();while(it.hasNext()){String date=it.next();JSONObject\
-        \ d=day(date);JSONArray a=d.optJSONArray(\"entries\");for(int i=0;i<a.length();i++){JSONObject e=obj(a,i);r.add(new\
-        \ String[]{date,e.optString(\"type\",\"Meal\"),e.optString(\"calories\"),e.optString(\"carbs\"),e.optString(\"protein\"\
-        ),e.optString(\"fats\"),d.optString(\"goal\")});}}return r;}\n boolean excel;void export(boolean x){excel=x;Intent\
-        \ i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(x?\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"\
-        :\"text/csv\");i.putExtra(Intent.EXTRA_TITLE,\"MyGym-\"+exportKind+\"-\"+today()+(x?\".xlsx\":\".csv\"));startActivityForResult(i,91);}\n\
-        \ protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req!=91||result!=RESULT_OK||data==null)return;try(java.io.OutputStream\
-        \ out=getContentResolver().openOutputStream(data.getData())){java.util.ArrayList<String[]> w=workoutRows(),f=foodRows();if(excel)writeExcel(out,w,f);else{StringBuilder\
-        \ b=new StringBuilder();if(!exportKind.equals(\"nutrition\"))csv(b,w);if(exportKind.equals(\"both\"))b.append(\"\\\
-        r\\n\");if(!exportKind.equals(\"workouts\"))csv(b,f);out.write(b.toString().getBytes(\"UTF-8\"));}Toast.makeText(this,\"\
-        Export saved\",0).show();}catch(Exception e){Toast.makeText(this,\"Export failed: \"+e.getMessage(),1).show();}}\n\
-        \ void csv(StringBuilder b,java.util.ArrayList<String[]> rows){for(String[] r:rows){for(int i=0;i<r.length;i++){if(i>0)b.append(',');String\
-        \ s=r[i];if(s.matches(\"^[=+@-].*\")&&!s.matches(\"-?[0-9]+(\\\\.[0-9]+)?\"))s=\"'\"+s;b.append('\"').append(s.replace(\"\
-        \\\"\",\"\\\"\\\"\")).append('\"');}b.append(\"\\r\\n\");}}\n String xml(String s){return s.replace(\"&\",\"&amp;\"\
-        ).replace(\"<\",\"&lt;\").replace(\">\",\"&gt;\").replace(\"\\\"\",\"&quot;\").replaceAll(\"[\\\\x00-\\\\x08\\\\x0B\\\
-        \\x0C\\\\x0E-\\\\x1F]\",\"\");}\n void zip(java.util.zip.ZipOutputStream z,String name,String s)throws Exception{z.putNextEntry(new\
-        \ java.util.zip.ZipEntry(name));z.write(s.getBytes(\"UTF-8\"));z.closeEntry();}\n void writeExcel(java.io.OutputStream\
-        \ out,java.util.ArrayList<String[]> w,java.util.ArrayList<String[]> f)throws Exception{String ns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\
-        ,rel=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\",pkg=\"http://schemas.openxmlformats.org/package/2006/relationships\"\
-        ;java.util.ArrayList<String> names=new java.util.ArrayList<>();java.util.ArrayList<java.util.ArrayList<String[]>>\
-        \ sheets=new java.util.ArrayList<>();if(!exportKind.equals(\"nutrition\")){names.add(\"Workouts\");sheets.add(w);}if(!exportKind.equals(\"\
-        workouts\")){names.add(\"Nutrition\");sheets.add(f);}try(java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(out)){String\
-        \ types=\"<Types xmlns=\\\"http://schemas.openxmlformats.org/package/2006/content-types\\\"><Default Extension=\\\"\
-        rels\\\" ContentType=\\\"application/vnd.openxmlformats-package.relationships+xml\\\"/><Default Extension=\\\"xml\\\
-        \" ContentType=\\\"application/xml\\\"/><Override PartName=\\\"/xl/workbook.xml\\\" ContentType=\\\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\\\
-        \"/>\";String wb=\"<workbook xmlns=\\\"\"+ns+\"\\\" xmlns:r=\\\"\"+rel+\"\\\"><sheets>\",rs=\"<Relationships xmlns=\\\
-        \"\"+pkg+\"\\\">\";for(int i=0;i<sheets.size();i++){int n=i+1;types+=\"<Override PartName=\\\"/xl/worksheets/sheet\"\
-        +n+\".xml\\\" ContentType=\\\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\\\"/>\";wb+=\"\
-        <sheet name=\\\"\"+names.get(i)+\"\\\" sheetId=\\\"\"+n+\"\\\" r:id=\\\"rId\"+n+\"\\\"/>\";rs+=\"<Relationship Id=\\\
-        \"rId\"+n+\"\\\" Type=\\\"\"+rel+\"/worksheet\\\" Target=\\\"worksheets/sheet\"+n+\".xml\\\"/>\";StringBuilder s=new\
-        \ StringBuilder(\"<worksheet xmlns=\\\"\"+ns+\"\\\"><sheetData>\");for(String[] row:sheets.get(i)){s.append(\"<row>\"\
-        );for(String v:row){if(v.matches(\"-?[0-9]+(\\\\.[0-9]+)?\"))s.append(\"<c><v>\").append(v).append(\"</v></c>\");else\
-        \ s.append(\"<c t=\\\"inlineStr\\\"><is><t xml:space=\\\"preserve\\\">\").append(xml(v)).append(\"</t></is></c>\"\
-        );}s.append(\"</row>\");}zip(z,\"xl/worksheets/sheet\"+n+\".xml\",s.append(\"</sheetData></worksheet>\").toString());}zip(z,\"\
-        [Content_Types].xml\",types+\"</Types>\");zip(z,\"_rels/.rels\",\"<Relationships xmlns=\\\"\"+pkg+\"\\\"><Relationship\
-        \ Id=\\\"rId1\\\" Type=\\\"\"+rel+\"/officeDocument\\\" Target=\\\"xl/workbook.xml\\\"/></Relationships>\");zip(z,\"\
-        xl/workbook.xml\",wb+\"</sheets></workbook>\");zip(z,\"xl/_rels/workbook.xml.rels\",rs+\"</Relationships>\");}}\n\n\
-        }\nJAVA\ncat > AndroidManifest.xml <<'XML'\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\
-        \ package=\"au.mygym.nativeapp\" android:versionCode=\"2\" android:versionName=\"2.0\"><uses-sdk android:minSdkVersion=\"\
-        23\" android:targetSdkVersion=\"36\"/><application android:label=\"My Gym Native\
+      run: |
+        set -euo pipefail
+        mkdir -p src/au/mygym/nativeapp classes dex
+        cat > src/au/mygym/nativeapp/MainActivity.java <<'JAVA'
+        package au.mygym.nativeapp;
+        import android.app.*;import android.os.*;import android.graphics.Color;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.content.*;import android.text.*;import android.view.*;import android.widget.*;import org.json.*;
+        public class MainActivity extends Activity {
+         int bg=0xff0b1220,panel=0xff142238,ink=0xfff4f7fb,mint=0xff8bd3a7; LinearLayout root,body; JSONObject state; JSONArray exercises,history; TextView progress; int screen=0; TextView nutritionTotal; String exportKind="";
+         interface Change{void set(String s);} interface Action{void run();}
+         void put(JSONObject o,String k,Object v){try{o.put(k,v);}catch(Exception e){throw new RuntimeException(e);}}
+         JSONObject obj(JSONArray a,int i){return a.optJSONObject(i);} int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+         JSONObject exercise(String name){JSONObject e=new JSONObject();put(e,"name",name);put(e,"done",false);JSONArray sets=new JSONArray();for(int i=0;i<3;i++)sets.put(set());put(e,"sets",sets);return e;}
+         JSONObject set(){JSONObject s=new JSONObject();put(s,"reps","12");put(s,"weight","");return s;}
+         public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);try{state=new JSONObject(getPreferences(0).getString("state","{}"));}catch(Exception e){state=new JSONObject();}exercises=state.optJSONArray("exercises");history=state.optJSONArray("history");if(exercises==null){exercises=new JSONArray();exercises.put(exercise("Lat pulldown"));exercises.put(exercise("Seated cable row"));exercises.put(exercise("Chest press"));put(state,"exercises",exercises);}if(history==null){history=new JSONArray();put(state,"history",history);}applyTheme();render();}
+         void save(){getPreferences(0).edit().putString("state",state.toString()).apply();}
+         LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;} LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+         GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(12));return d;}
+         TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextColor(ink);t.setTextSize(size);t.setPadding(dp(4),dp(6),dp(4),dp(6));return t;}
+         void weight(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
+         Button button(String s,Action a){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(bg);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(mint));b.setOnClickListener(v->a.run());return b;}
+         EditText field(String value,String hint,int type,Change c){EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setTextColor(ink);e.setHintTextColor(0xffa9b8ca);e.setTextSize(16);e.setPadding(dp(10),dp(10),dp(10),dp(10));e.setBackground(shape(bg));e.setHint(hint);e.setText(value);e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){c.set(s.toString());save();}public void afterTextChanged(Editable e){}});return e;}
+         LinearLayout card(){LinearLayout c=column();c.setBackground(shape(panel));c.setPadding(dp(12),dp(12),dp(12),dp(12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(8),0,dp(8));body.addView(c,p);return c;}
+         void update(){int n=0;for(int i=0;i<exercises.length();i++)if(obj(exercises,i).optBoolean("done"))n++;if(progress!=null)progress.setText("Exercises completed: "+n+" / "+exercises.length());}
+         void render(){root=column();root.setBackgroundColor(bg);root.setPadding(dp(14),dp(12),dp(14),dp(8));root.setFocusableInTouchMode(true);setContentView(root);TextView title=text("MY GYM",26);title.setTypeface(null,Typeface.BOLD);root.addView(title);ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body=column();scroll.addView(body);LinearLayout tabs=row();weight(tabs,button("Workout",()->{screen=0;render();}));weight(tabs,button("History",()->{screen=1;render();}));weight(tabs,button("Extras",()->{screen=2;render();}));root.addView(tabs);if(screen==2){extras();return;}if(screen==3){nutrition(selectedDate.isEmpty()?today():selectedDate);return;}if(screen==4){nutritionHistory();return;}if(screen==1){body.addView(text(history.length()+" workouts logged",20));for(int i=history.length()-1;i>=0;i--){JSONObject h=obj(history,i);LinearLayout c=card();c.addView(text(h.optString("name"),20));c.addView(text(h.optString("date"),14));JSONArray a=h.optJSONArray("exercises");if(a!=null)for(int j=0;j<a.length();j++){JSONObject e=obj(a,j);c.addView(text(e.optString("name"),16));JSONArray ss=e.optJSONArray("sets");for(int k=0;k<ss.length();k++){JSONObject s=obj(ss,k);c.addView(text("Set "+(k+1)+": "+s.optString("reps")+" reps × "+s.optString("weight")+" kg",14));}}}return;}LinearLayout top=card();top.addView(text("WORKOUT NAME",12));top.addView(field(state.optString("name","My Workout"),"Workout name",1,s->put(state,"name",s)));progress=text("",15);top.addView(progress);update();for(int i=0;i<exercises.length();i++){final int ix=i;JSONObject e=obj(exercises,i);JSONArray ss=e.optJSONArray("sets");LinearLayout c=card();LinearLayout r=row();weight(r,field(e.optString("name"),"Exercise",1,s->put(e,"name",s)));CheckBox done=new CheckBox(this);done.setText("Done");done.setTextColor(ink);done.setChecked(e.optBoolean("done"));done.setOnCheckedChangeListener((v,b)->{put(e,"done",b);save();update();});r.addView(done);c.addView(r);LinearLayout labels=row();labels.addView(text("SET",12),new LinearLayout.LayoutParams(dp(38),-2));weight(labels,text("REPS",12));weight(labels,text("WEIGHT (KG)",12));labels.addView(text("",12),new LinearLayout.LayoutParams(dp(48),-2));c.addView(labels);for(int j=0;j<ss.length();j++){final int jx=j;JSONObject s=obj(ss,j);LinearLayout line=row();line.addView(text(""+(j+1),15),new LinearLayout.LayoutParams(dp(38),-2));weight(line,field(s.optString("reps"),"Reps",2,v->put(s,"reps",v)));weight(line,field(s.optString("weight"),"kg",8194,v->put(s,"weight",v)));line.addView(button("×",()->{ss.remove(jx);save();render();}),new LinearLayout.LayoutParams(dp(48),-2));c.addView(line);}LinearLayout actions=row();weight(actions,button("+ Add set",()->{ss.put(set());save();render();}));weight(actions,button("Delete",()->new AlertDialog.Builder(this).setMessage("Delete exercise?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{exercises.remove(ix);save();render();}).show()));c.addView(actions);}LinearLayout add=card();EditText name=field("","New exercise",1,s->{});add.addView(name);add.addView(button("Add exercise",()->{String n=name.getText().toString().trim();if(!n.isEmpty()){exercises.put(exercise(n));save();render();}}));body.addView(button("Finish workout",()->{try{JSONObject h=new JSONObject();put(h,"name",state.optString("name","My Workout"));put(h,"date",java.text.DateFormat.getDateTimeInstance().format(new java.util.Date()));put(h,"exercises",new JSONArray(exercises.toString()));history.put(h);for(int i=0;i<exercises.length();i++)put(obj(exercises,i),"done",false);save();render();Toast.makeText(this,"Workout saved",0).show();}catch(Exception e){Toast.makeText(this,"Unable to save",0).show();}}));body.addView(button("Reset checks",()->{for(int i=0;i<exercises.length();i++)put(obj(exercises,i),"done",false);save();render();}));root.requestFocus();}
+
+         void applyTheme(){int[][] colors={{0xff142822,0xff214238,0xff50d6a0},{0xff14243a,0xff203c58,0xff54b6ff},{0xff2a181e,0xff48252d,0xfff36572},{0xff241b36,0xff3c2c55,0xffb49aff},{0xff292219,0xff443521,0xffffb547}};int[] c=colors[Math.max(0,Math.min(4,state.optInt("theme",0)))];bg=c[0];panel=c[1];mint=c[2];getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);}
+         void extras(){body.addView(text("Extras",24));body.addView(button("Macros & Calories",()->{screen=3;render();}));body.addView(button("Export history",()->new AlertDialog.Builder(this).setTitle("Export data").setItems(new String[]{"Workouts","Nutrition","Both"},(d,i)->{exportKind=new String[]{"workouts","nutrition","both"}[i];new AlertDialog.Builder(this).setTitle("File format").setItems(new String[]{"Excel (.xlsx)","CSV (.csv)"},(x,j)->export(j==0)).show();}).show()));body.addView(button("App appearance",()->new AlertDialog.Builder(this).setTitle("Colour scheme").setSingleChoiceItems(new String[]{"Emerald","Ocean Blue","Crimson","Royal Purple","Amber"},state.optInt("theme",0),(d,i)->{put(state,"theme",i);save();applyTheme();d.dismiss();render();}).show()));}
+         String today(){return new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date());}
+         JSONObject days(){JSONObject d=state.optJSONObject("nutrition");if(d==null){d=new JSONObject();put(state,"nutrition",d);}return d;}
+         JSONObject day(String date){JSONObject d=days().optJSONObject(date);if(d==null){d=new JSONObject();put(d,"goal",state.optString("calorieGoal","2000"));put(d,"entries",new JSONArray());put(days(),date,d);save();}return d;}
+         String[] keys={"calories","carbs","protein","fats"};String[] labels={"Calories","Carbs (g)","Protein (g)","Fats (g)"};
+         double num(String s){try{double n=Double.parseDouble(s);return Double.isNaN(n)||Double.isInfinite(n)?0:n;}catch(Exception e){return 0;}}
+         String fmt(double n){return new java.text.DecimalFormat("0.##").format(n);}
+         void nutritionTotals(JSONObject d){double[] t=new double[4];JSONArray a=d.optJSONArray("entries");for(int i=0;i<a.length();i++)for(int j=0;j<4;j++)t[j]+=num(obj(a,i).optString(keys[j]));double left=num(d.optString("goal"))-t[0];nutritionTotal.setText(fmt(t[0])+" kcal | "+fmt(Math.abs(left))+(left<0?" over goal":" remaining")+"\nCarbs "+fmt(t[1])+" g | Protein "+fmt(t[2])+" g | Fats "+fmt(t[3])+" g");}
+         void nutrition(String date){JSONObject d=day(date);JSONArray a=d.optJSONArray("entries");body.addView(text("Macros & Calories • "+date,20));body.addView(button("Nutrition history",()->{screen=4;render();}));LinearLayout top=card();top.addView(text("Daily calorie goal",14));top.addView(field(d.optString("goal"),"Goal",8194,s->{put(d,"goal",s);if(date.equals(today()))put(state,"calorieGoal",s);nutritionTotals(d);}));nutritionTotal=text("",17);top.addView(nutritionTotal);nutritionTotals(d);for(int i=0;i<a.length();i++){final int ix=i;JSONObject e=obj(a,i);LinearLayout c=card(),r=row();Button meal=button("Meal",()->{}),snack=button("Snack",()->{});Action refresh=()->{meal.setAlpha(e.optString("type","Meal").equals("Meal")?1f:0.45f);snack.setAlpha(e.optString("type").equals("Snack")?1f:0.45f);};meal.setOnClickListener(v->{put(e,"type","Meal");save();refresh.run();});snack.setOnClickListener(v->{put(e,"type","Snack");save();refresh.run();});refresh.run();weight(r,meal);weight(r,snack);r.addView(button("×",()->new AlertDialog.Builder(this).setMessage("Delete entry?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(x,y)->{a.remove(ix);save();renderDate(date);}).show()));c.addView(r);for(int j=0;j<4;j++){final String k=keys[j];c.addView(text(labels[j],13));c.addView(field(e.optString(k),"0",8194,s->{put(e,k,s);nutritionTotals(d);}));}}body.addView(button("+ Add meal or snack",()->{JSONObject e=new JSONObject();put(e,"type","Meal");a.put(e);save();renderDate(date);}));}
+         String selectedDate="";void renderDate(String date){selectedDate=date;screen=3;render();}
+         void nutritionHistory(){body.addView(text("Nutrition history",24));body.addView(button("Today",()->renderDate(today())));java.util.ArrayList<String> dates=new java.util.ArrayList<>();java.util.Iterator<String> it=days().keys();while(it.hasNext())dates.add(it.next());java.util.Collections.sort(dates,java.util.Collections.reverseOrder());for(String date:dates)body.addView(button(date,()->renderDate(date)));}
+         java.util.ArrayList<String[]> workoutRows(){java.util.ArrayList<String[]> r=new java.util.ArrayList<>();r.add(new String[]{"Date","Workout","Exercise","Set","Weight (kg)","Reps"});for(int i=0;i<history.length();i++){JSONObject h=obj(history,i);JSONArray a=h.optJSONArray("exercises");if(a==null)continue;for(int j=0;j<a.length();j++){JSONObject e=obj(a,j);JSONArray ss=e.optJSONArray("sets");if(ss==null)continue;for(int k=0;k<ss.length();k++){JSONObject s=obj(ss,k);r.add(new String[]{h.optString("date"),h.optString("name"),e.optString("name"),""+(k+1),s.optString("weight"),s.optString("reps")});}}}return r;}
+         java.util.ArrayList<String[]> foodRows(){java.util.ArrayList<String[]> r=new java.util.ArrayList<>();r.add(new String[]{"Date","Type","Calories","Carbs (g)","Protein (g)","Fats (g)","Daily goal"});java.util.Iterator<String> it=days().keys();while(it.hasNext()){String date=it.next();JSONObject d=day(date);JSONArray a=d.optJSONArray("entries");for(int i=0;i<a.length();i++){JSONObject e=obj(a,i);r.add(new String[]{date,e.optString("type","Meal"),e.optString("calories"),e.optString("carbs"),e.optString("protein"),e.optString("fats"),d.optString("goal")});}}return r;}
+         boolean excel;void export(boolean x){excel=x;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(x?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"text/csv");i.putExtra(Intent.EXTRA_TITLE,"MyGym-"+exportKind+"-"+today()+(x?".xlsx":".csv"));startActivityForResult(i,91);}
+         protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req!=91||result!=RESULT_OK||data==null)return;try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData())){java.util.ArrayList<String[]> w=workoutRows(),f=foodRows();if(excel)writeExcel(out,w,f);else{StringBuilder b=new StringBuilder();if(!exportKind.equals("nutrition"))csv(b,w);if(exportKind.equals("both"))b.append("\r\n");if(!exportKind.equals("workouts"))csv(b,f);out.write(b.toString().getBytes("UTF-8"));}Toast.makeText(this,"Export saved",0).show();}catch(Exception e){Toast.makeText(this,"Export failed: "+e.getMessage(),1).show();}}
+         void csv(StringBuilder b,java.util.ArrayList<String[]> rows){for(String[] r:rows){for(int i=0;i<r.length;i++){if(i>0)b.append(',');String s=r[i];if(s.matches("^[=+@-].*")&&!s.matches("-?[0-9]+(\\.[0-9]+)?"))s="'"+s;b.append('"').append(s.replace("\"","\"\"")).append('"');}b.append("\r\n");}}
+         String xml(String s){return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]","");}
+         void zip(java.util.zip.ZipOutputStream z,String name,String s)throws Exception{z.putNextEntry(new java.util.zip.ZipEntry(name));z.write(s.getBytes("UTF-8"));z.closeEntry();}
+         void writeExcel(java.io.OutputStream out,java.util.ArrayList<String[]> w,java.util.ArrayList<String[]> f)throws Exception{String ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main",rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships",pkg="http://schemas.openxmlformats.org/package/2006/relationships";java.util.ArrayList<String> names=new java.util.ArrayList<>();java.util.ArrayList<java.util.ArrayList<String[]>> sheets=new java.util.ArrayList<>();if(!exportKind.equals("nutrition")){names.add("Workouts");sheets.add(w);}if(!exportKind.equals("workouts")){names.add("Nutrition");sheets.add(f);}try(java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(out)){String types="<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>";String wb="<workbook xmlns=\""+ns+"\" xmlns:r=\""+rel+"\"><sheets>",rs="<Relationships xmlns=\""+pkg+"\">";for(int i=0;i<sheets.size();i++){int n=i+1;types+="<Override PartName=\"/xl/worksheets/sheet"+n+".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>";wb+="<sheet name=\""+names.get(i)+"\" sheetId=\""+n+"\" r:id=\"rId"+n+"\"/>";rs+="<Relationship Id=\"rId"+n+"\" Type=\""+rel+"/worksheet\" Target=\"worksheets/sheet"+n+".xml\"/>";StringBuilder s=new StringBuilder("<worksheet xmlns=\""+ns+"\"><sheetData>");for(String[] row:sheets.get(i)){s.append("<row>");for(String v:row){if(v.matches("-?[0-9]+(\\.[0-9]+)?"))s.append("<c><v>").append(v).append("</v></c>");else s.append("<c t=\"inlineStr\"><is><t xml:space=\"preserve\">").append(xml(v)).append("</t></is></c>");}s.append("</row>");}zip(z,"xl/worksheets/sheet"+n+".xml",s.append("</sheetData></worksheet>").toString());}zip(z,"[Content_Types].xml",types+"</Types>");zip(z,"_rels/.rels","<Relationships xmlns=\""+pkg+"\"><Relationship Id=\"rId1\" Type=\""+rel+"/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");zip(z,"xl/workbook.xml",wb+"</sheets></workbook>");zip(z,"xl/_rels/workbook.xml.rels",rs+"</Relationships>");}}
+
+        }
+        JAVA
+        cat > AndroidManifest.xml <<'XML'
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="au.mygym.nativeapp" android:versionCode="2" android:versionName="2.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="36"/><application android:label="My Gym Native" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="true"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+        XML
+        SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+        JAR="$SDK/platforms/android-36/android.jar"
+        if [ ! -f "$JAR" ]; then "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"; fi
+        test -f "$JAR"
+        test -x "$BT/d8"
+        javac -source 8 -target 8 -classpath "$JAR" -d classes src/au/mygym/nativeapp/MainActivity.java
+        "$BT/d8" --lib "$JAR" --min-api 23 --output dex $(find classes -name '*.class')
+        "$BT/aapt" package -f -M AndroidManifest.xml -I "$JAR" -F unsigned.apk
+        (cd dex && zip -q ../unsigned.apk classes.dex)
+        "$BT/zipalign" -f 4 unsigned.apk aligned.apk
+        printf %s "$GYM_KEYSTORE_B64" | base64 -d > gym.jks
+        test -s gym.jks
+        "$BT/apksigner" sign --ks gym.jks --ks-pass pass:android --key-pass pass:android --out MyGym-Android16.apk aligned.apk
+        "$BT/apksigner" verify --verbose MyGym-Android16.apk
+      env:
+        GYM_KEYSTORE_B64: ${{ secrets.GYM_KEYSTORE_B64 }}
+    - name: Publish APK
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "native-${{ github.run_id }}-${{ github.run_attempt }}" MyGym-Android16.apk --repo "$GITHUB_REPOSITORY" --title "My Gym Android 16" --notes "Native Android text fields" --latest
